@@ -1,2 +1,2 @@
 # Comparee
-Bandingkan 2 teks &amp; data untuk menemukan yang berbeda
+Bandingkan 2 file teks & data untuk menemukan yang berbeda
