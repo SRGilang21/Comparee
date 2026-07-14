@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparee — Bandingkan Teks &amp; Kode</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14181d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Comparee">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14181d;
+    --panel:#1b2127;
+    --panel-2:#20272e;
+    --border:#2c333a;
+    --text:#ece9e2;
+    --text-dim:#8c949b;
+    --text-faint:#5c646b;
+    --accent:#e8a33d;
+    --accent-dim:rgba(232,163,61,.14);
+    --add:#4e9a6a;
+    --add-strong:#7cc99a;
+    --add-bg:rgba(78,154,106,.14);
+    --add-strong-bg:rgba(78,154,106,.34);
+    --del:#c4554d;
+    --del-strong:#e08d85;
+    --del-bg:rgba(196,85,77,.14);
+    --del-strong-bg:rgba(196,85,77,.34);
+    --radius:10px;
+    --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:'Space Grotesk',ui-sans-serif,Segoe UI,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  .header{animation:fadeSlide .5s ease both}
+  @keyframes fadeSlide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  h1{font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
+  .tagline{color:var(--text-dim);font-size:14px;margin:0 0 20px}
+
+  .pulse-wrap{margin-bottom:28px}
+  .pulse-bar{
+    height:10px;border-radius:999px;overflow:hidden;background:var(--panel-2);
+    display:flex;border:1px solid var(--border);
+  }
+  .pulse-bar > div{height:100%;transition:width .5s ease}
+  .seg-eq{background:var(--text-faint)}
+  .seg-add{background:var(--add)}
+  .seg-del{background:var(--del)}
+  .pulse-stats{
+    margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--text-dim);
+    display:flex;gap:14px;flex-wrap:wrap;
+  }
+  .pulse-stats .add-txt{color:var(--add-strong)}
+  .pulse-stats .del-txt{color:var(--del-strong)}
+
+  .input-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+  @media (max-width:720px){.input-grid{grid-template-columns:1fr}}
+
+  .input-panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:14px;display:flex;flex-direction:column;gap:8px;
+  }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .panel-title{font-weight:600;font-size:13.5px}
+  .panel-actions{display:flex;align-items:center;gap:10px}
+  .file-label{
+    font-family:var(--sans);font-size:12px;color:var(--accent);cursor:pointer;
+    border:1px dashed var(--accent);border-radius:6px;padding:3px 9px;white-space:nowrap;
+  }
+  .file-label:hover{background:var(--accent-dim)}
+  .file-label input{display:none}
+  .line-count{font-family:var(--mono);font-size:11.5px;color:var(--text-faint);white-space:nowrap}
+
+  textarea{
+    width:100%;min-height:220px;resize:vertical;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;
+  }
+  textarea:focus-visible,button:focus-visible,.file-label:focus-within{
+    outline:2px solid var(--accent);outline-offset:2px;
+  }
+  textarea::placeholder{color:var(--text-faint)}
+
+  .compare-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 24px}
+  .btn-primary{
+    font-family:var(--sans);font-weight:600;font-size:14.5px;color:#14181d;background:var(--accent);
+    border:none;border-radius:8px;padding:12px 32px;cursor:pointer;transition:filter .15s ease,transform .15s ease;
+  }
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-primary:active{transform:scale(.98)}
+  .hint{color:var(--text-faint);font-size:11.5px}
+
+  .controls{
+    display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    margin-bottom:12px;
+  }
+  .controls.show{display:flex}
+  .seg-toggle{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg-toggle button{
+    font-family:var(--sans);font-size:12.5px;color:var(--text-dim);background:var(--panel);
+    border:none;padding:7px 14px;cursor:pointer;
+  }
+  .seg-toggle button.active{background:var(--accent-dim);color:var(--accent);font-weight:600}
+  .controls-left,.controls-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .ws-check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-dim);cursor:pointer;user-select:none}
+  .ws-check input{accent-color:var(--accent)}
+  .btn-ghost{
+    font-family:var(--sans);font-size:12.5px;color:var(--text-dim);background:transparent;
+    border:1px solid var(--border);border-radius:7px;padding:7px 13px;cursor:pointer;
+  }
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+  .notice{font-size:12px;color:var(--accent);margin-bottom:10px;font-family:var(--mono)}
+
+  .diff-result{
+    border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
+    font-family:var(--mono);font-size:13px;background:var(--panel);
+  }
+  .empty-state,.same-state{padding:50px 20px;text-align:center;color:var(--text-dim)}
+  .same-state{color:var(--add-strong)}
+
+  /* unified view */
+  .line{
+    display:grid;grid-template-columns:46px 46px 18px 1fr;gap:0;padding:1px 12px;
+    white-space:pre-wrap;word-break:break-word;line-height:1.55;
+  }
+  .line .gno{color:var(--text-faint);text-align:right;padding-right:10px;user-select:none;font-size:11.5px}
+  .line .marker{text-align:center;user-select:none;font-weight:600}
+  .line-eq{background:transparent}
+  .line-del{background:var(--del-bg)}
+  .line-del .marker{color:var(--del)}
+  .line-add{background:var(--add-bg)}
+  .line-add .marker{color:var(--add)}
+  .tok-del{background:var(--del-strong-bg);text-decoration:line-through;border-radius:2px}
+  .tok-add{background:var(--add-strong-bg);border-radius:2px}
+
+  /* split view */
+  .split-row{display:grid;grid-template-columns:1fr 1fr}
+  .split-cell{
+    display:grid;grid-template-columns:42px 1fr;gap:0;padding:1px 12px;
+    white-space:pre-wrap;word-break:break-word;line-height:1.55;
+  }
+  .split-cell.left{border-right:1px solid var(--border)}
+  .split-cell .gno{color:var(--text-faint);text-align:right;padding-right:10px;user-select:none;font-size:11.5px}
+  .split-cell.del{background:var(--del-bg)}
+  .split-cell.add{background:var(--add-bg)}
+  .split-cell.blank{background:repeating-linear-gradient(135deg,var(--panel-2),var(--panel-2) 6px,var(--panel) 6px,var(--panel) 12px)}
+
+  .collapse-toggle{
+    text-align:center;padding:6px 12px;color:var(--text-faint);cursor:pointer;font-size:11.5px;
+    border-top:1px dashed var(--border);border-bottom:1px dashed var(--border);background:var(--panel-2);
+  }
+  .collapse-toggle:hover{color:var(--accent)}
+
+  .privacy-note{margin-top:20px;font-size:11.5px;color:var(--text-faint);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>Comparee</h1>
+    <p class="tagline">Bandingkan isi dua teks atau kode, baris demi baris.</p>
+  </div>
+
+  <div class="pulse-wrap">
+    <div class="pulse-bar">
+      <div class="seg-eq" id="segEq" style="width:100%"></div>
+      <div class="seg-add" id="segAdd" style="width:0%"></div>
+      <div class="seg-del" id="segDel" style="width:0%"></div>
+    </div>
+    <div class="pulse-stats" id="statsText" aria-live="polite">Belum ada perbandingan.</div>
+  </div>
+
+  <div class="input-grid">
+    <div class="input-panel">
+      <div class="panel-head">
+        <span class="panel-title">Asli</span>
+        <div class="panel-actions">
+          <label class="file-label">Unggah file<input type="file" id="fileA"></label>
+          <span class="line-count" id="countA">0 baris</span>
+        </div>
+      </div>
+      <textarea id="inputA" placeholder="Tempel teks atau kode versi asli di sini…" spellcheck="false"></textarea>
+    </div>
+    <div class="input-panel">
+      <div class="panel-head">
+        <span class="panel-title">Modifikasi</span>
+        <div class="panel-actions">
+          <label class="file-label">Unggah file<input type="file" id="fileB"></label>
+          <span class="line-count" id="countB">0 baris</span>
+        </div>
+      </div>
+      <textarea id="inputB" placeholder="Tempel teks atau kode versi baru di sini…" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="compare-row">
+    <button class="btn-primary" id="compareBtn">Bandingkan</button>
+    <span class="hint">atau tekan Ctrl+Enter</span>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="controls-left">
+      <div class="seg-toggle">
+        <button id="btnUnified" class="active">Gabungan</button>
+        <button id="btnSplit">Berdampingan</button>
+      </div>
+      <label class="ws-check"><input type="checkbox" id="ignoreWs"> Abaikan spasi</label>
+    </div>
+    <div class="controls-right">
+      <button class="btn-ghost" id="copyBtn">Salin hasil diff</button>
+      <button class="btn-ghost" id="clearBtn">Bersihkan</button>
+    </div>
+  </div>
+
+  <div id="notice"></div>
+  <div class="diff-result" id="diffResult">
+    <div class="empty-state">Tempel atau unggah dua teks di atas, lalu klik Bandingkan.</div>
+  </div>
+
+  <p class="privacy-note">Semua proses berjalan di browser kamu — tidak ada data yang dikirim ke server mana pun.</p>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const inputA = document.getElementById('inputA');
+  const inputB = document.getElementById('inputB');
+  const fileA = document.getElementById('fileA');
+  const fileB = document.getElementById('fileB');
+  const countA = document.getElementById('countA');
+  const countB = document.getElementById('countB');
+  const compareBtn = document.getElementById('compareBtn');
+  const controls = document.getElementById('controls');
+  const btnUnified = document.getElementById('btnUnified');
+  const btnSplit = document.getElementById('btnSplit');
+  const ignoreWs = document.getElementById('ignoreWs');
+  const copyBtn = document.getElementById('copyBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const diffResult = document.getElementById('diffResult');
+  const notice = document.getElementById('notice');
+  const segEq = document.getElementById('segEq');
+  const segAdd = document.getElementById('segAdd');
+  const segDel = document.getElementById('segDel');
+  const statsText = document.getElementById('statsText');
+
+  let currentView = 'unified';
+  let lastRows = null;
+
+  // ---------- helpers ----------
+  function esc(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function splitLines(text){
+    if (text === '') return [];
+    const norm = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+    const lines = norm.split('\n');
+    if (lines.length && lines[lines.length-1] === '') lines.pop();
+    return lines;
+  }
+  function normalizeWs(line){
+    return line.trim().replace(/\s+/g,' ');
+  }
+  function tokenize(str){
+    return str.match(/\s+|[^\s]+/g) || [];
+  }
+  function countLines(text){ return splitLines(text).length; }
+
+  // ---------- core LCS diff (works on lines or tokens) ----------
+  function computeDiff(a, b){
+    const n = a.length, m = b.length;
+    const dp = new Array(n+1);
+    for (let i=0;i<=n;i++) dp[i] = new Int32Array(m+1);
+    for (let i=n-1;i>=0;i--){
+      const row = dp[i], next = dp[i+1];
+      for (let j=m-1;j>=0;j--){
+        if (a[i] === b[j]) row[j] = next[j+1] + 1;
+        else row[j] = Math.max(next[j], row[j+1]);
+      }
+    }
+    const ops = [];
+    let i=0, j=0;
+    while (i<n && j<m){
+      if (a[i] === b[j]){ ops.push({type:'equal', aIdx:i, bIdx:j}); i++; j++; }
+      else if (dp[i+1][j] >= dp[i][j+1]){ ops.push({type:'delete', aIdx:i}); i++; }
+      else { ops.push({type:'insert', bIdx:j}); j++; }
+    }
+    while (i<n){ ops.push({type:'delete', aIdx:i}); i++; }
+    while (j<m){ ops.push({type:'insert', bIdx:j}); j++; }
+    return ops;
+  }
+
+  function wordDiff(oldStr, newStr){
+    const a = tokenize(oldStr), b = tokenize(newStr);
+    const ops = computeDiff(a, b);
+    const oldTokens = [], newTokens = [];
+    ops.forEach(op=>{
+      if (op.type === 'equal'){ oldTokens.push({t:a[op.aIdx],c:false}); newTokens.push({t:b[op.bIdx],c:false}); }
+      else if (op.type === 'delete'){ oldTokens.push({t:a[op.aIdx],c:true}); }
+      else { newTokens.push({t:b[op.bIdx],c:true}); }
+    });
+    return {oldTokens, newTokens};
+  }
+
+  function buildRows(ops, rawA, rawB){
+    const rows = [];
+    let i = 0;
+    while (i < ops.length){
+      const op = ops[i];
+      if (op.type === 'equal'){
+        rows.push({type:'equal', leftNo:op.aIdx+1, rightNo:op.bIdx+1, leftText:rawA[op.aIdx], rightText:rawB[op.bIdx]});
+        i++;
+      } else {
+        const dels=[], inss=[];
+        while (i<ops.length && ops[i].type==='delete'){ dels.push(ops[i]); i++; }
+        while (i<ops.length && ops[i].type==='insert'){ inss.push(ops[i]); i++; }
+        const pairCount = Math.min(dels.length, inss.length);
+        for (let p=0;p<pairCount;p++){
+          const d=dels[p], ins=inss[p];
+          const wd = wordDiff(rawA[d.aIdx], rawB[ins.bIdx]);
+          rows.push({type:'modify', leftNo:d.aIdx+1, rightNo:ins.bIdx+1, leftTokens:wd.oldTokens, rightTokens:wd.newTokens});
+        }
+        for (let p=pairCount;p<dels.length;p++) rows.push({type:'delete', leftNo:dels[p].aIdx+1, leftText:rawA[dels[p].aIdx]});
+        for (let p=pairCount;p<inss.length;p++) rows.push({type:'insert', rightNo:inss[p].bIdx+1, rightText:rawB[inss[p].bIdx]});
+      }
+    }
+    return rows;
+  }
+
+  function renderTokens(tokens, markClass){
+    return tokens.map(t => t.c ? '<span class="'+markClass+'">'+esc(t.t)+'</span>' : esc(t.t)).join('');
+  }
+
+  // ---------- rendering ----------
+  function appendUnified(parent, row){
+    if (row.type === 'equal'){
+      const d = document.createElement('div');
+      d.className = 'line line-eq';
+      d.innerHTML = '<span class="gno">'+row.leftNo+'</span><span class="gno">'+row.rightNo+'</span><span class="marker"> </span><span>'+esc(row.leftText)+'</span>';
+      parent.appendChild(d);
+    } else if (row.type === 'delete'){
+      const d = document.createElement('div');
+      d.className = 'line line-del';
+      d.innerHTML = '<span class="gno">'+row.leftNo+'</span><span class="gno"></span><span class="marker">−</span><span>'+esc(row.leftText)+'</span>';
+      parent.appendChild(d);
+    } else if (row.type === 'insert'){
+      const d = document.createElement('div');
+      d.className = 'line line-add';
+      d.innerHTML = '<span class="gno"></span><span class="gno">'+row.rightNo+'</span><span class="marker">+</span><span>'+esc(row.rightText)+'</span>';
+      parent.appendChild(d);
+    } else if (row.type === 'modify'){
+      const d1 = document.createElement('div');
+      d1.className = 'line line-del';
+      d1.innerHTML = '<span class="gno">'+row.leftNo+'</span><span class="gno"></span><span class="marker">−</span><span>'+renderTokens(row.leftTokens,'tok-del')+'</span>';
+      parent.appendChild(d1);
+      const d2 = document.createElement('div');
+      d2.className = 'line line-add';
+      d2.innerHTML = '<span class="gno"></span><span class="gno">'+row.rightNo+'</span><span class="marker">+</span><span>'+renderTokens(row.rightTokens,'tok-add')+'</span>';
+      parent.appendChild(d2);
+    }
+  }
+
+  function splitCell(cls, no, html){
+    const c = document.createElement('div');
+    c.className = 'split-cell ' + cls;
+    c.innerHTML = no !== null ? '<span class="gno">'+no+'</span><span>'+html+'</span>' : '';
+    return c;
+  }
+
+  function appendSplit(parent, row){
+    const r = document.createElement('div');
+    r.className = 'split-row';
+    let left, right;
+    if (row.type === 'equal'){
+      left = splitCell('left', row.leftNo, esc(row.leftText));
+      right = splitCell('', row.rightNo, esc(row.rightText));
+    } else if (row.type === 'delete'){
+      left = splitCell('left del', row.leftNo, esc(row.leftText));
+      right = splitCell('blank', null, '');
+    } else if (row.type === 'insert'){
+      left = splitCell('left blank', null, '');
+      right = splitCell('add', row.rightNo, esc(row.rightText));
+    } else {
+      left = splitCell('left del', row.leftNo, renderTokens(row.leftTokens,'tok-del'));
+      right = splitCell('add', row.rightNo, renderTokens(row.rightTokens,'tok-add'));
+    }
+    r.appendChild(left); r.appendChild(right);
+    parent.appendChild(r);
+  }
+
+  function appendRow(parent, row, mode){
+    if (mode === 'unified') appendUnified(parent, row);
+    else appendSplit(parent, row);
+  }
+
+  function makeCollapseToggle(hiddenCount, hiddenWrap){
+    const t = document.createElement('div');
+    t.className = 'collapse-toggle';
+    const openLabel = '···  sembunyikan ' + hiddenCount + ' baris  ···';
+    const closedLabel = '···  ' + hiddenCount + ' baris tidak berubah — klik untuk lihat  ···';
+    t.textContent = closedLabel;
+    t.addEventListener('click', () => {
+      const isOpen = hiddenWrap.style.display !== 'none';
+      hiddenWrap.style.display = isOpen ? 'none' : 'block';
+      t.textContent = isOpen ? closedLabel : openLabel;
+    });
+    return t;
+  }
+
+  function renderRows(rows, mode){
+    diffResult.innerHTML = '';
+    if (!rows || rows.length === 0){
+      diffResult.innerHTML = '<div class="empty-state">Tempel atau unggah dua teks di atas, lalu klik Bandingkan.</div>';
+      return;
+    }
+    const hasChange = rows.some(r => r.type !== 'equal');
+    if (!hasChange){
+      diffResult.innerHTML = '<div class="same-state">✓ Kedua isi identik (' + rows.length + ' baris).</div>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    let i = 0;
+    while (i < rows.length){
+      if (rows[i].type === 'equal'){
+        let j = i;
+        while (j < rows.length && rows[j].type === 'equal') j++;
+        const group = rows.slice(i, j);
+        if (group.length > 6){
+          appendRow(frag, group[0], mode);
+          appendRow(frag, group[1], mode);
+          appendRow(frag, group[2], mode);
+          const hiddenWrap = document.createElement('div');
+          hiddenWrap.style.display = 'none';
+          group.slice(3, group.length-3).forEach(r => appendRow(hiddenWrap, r, mode));
+          frag.appendChild(makeCollapseToggle(group.length-6, hiddenWrap));
+          frag.appendChild(hiddenWrap);
+          appendRow(frag, group[group.length-3], mode);
+          appendRow(frag, group[group.length-2], mode);
+          appendRow(frag, group[group.length-1], mode);
+        } else {
+          group.forEach(r => appendRow(frag, r, mode));
+        }
+        i = j;
+      } else {
+        appendRow(frag, rows[i], mode);
+        i++;
+      }
+    }
+    diffResult.appendChild(frag);
+  }
+
+  // ---------- comparison flow ----------
+  function runCompare(){
+    const rawA = splitLines(inputA.value);
+    const rawB = splitLines(inputB.value);
+
+    if (rawA.length === 0 && rawB.length === 0){
+      lastRows = null;
+      renderRows(null, currentView);
+      controls.classList.remove('show');
+      return;
+    }
+
+    notice.innerHTML = '';
+    if (rawA.length > 3000 || rawB.length > 3000){
+      notice.innerHTML = '<div class="notice">Catatan: file cukup besar, proses bisa memakan waktu beberapa saat.</div>';
+    }
+
+    const cmpA = ignoreWs.checked ? rawA.map(normalizeWs) : rawA;
+    const cmpB = ignoreWs.checked ? rawB.map(normalizeWs) : rawB;
+
+    const ops = computeDiff(cmpA, cmpB);
+    let eq=0, add=0, del=0;
+    ops.forEach(o => { if (o.type==='equal') eq++; else if (o.type==='insert') add++; else del++; });
+    const total = eq+add+del || 1;
+    segEq.style.width = (eq/total*100)+'%';
+    segAdd.style.width = (add/total*100)+'%';
+    segDel.style.width = (del/total*100)+'%';
+    statsText.innerHTML = '<span class="add-txt">+'+add+'</span> <span class="del-txt">−'+del+'</span> <span>±'+eq+' sama</span>';
+
+    lastRows = buildRows(ops, rawA, rawB);
+    controls.classList.add('show');
+    renderRows(lastRows, currentView);
+  }
+
+  function setView(mode){
+    currentView = mode;
+    btnUnified.classList.toggle('active', mode==='unified');
+    btnSplit.classList.toggle('active', mode==='split');
+    if (lastRows) renderRows(lastRows, currentView);
+  }
+
+  function updateCount(textarea, span){
+    span.textContent = countLines(textarea.value) + ' baris';
+  }
+
+  function readFile(fileInput, textarea, countSpan){
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        textarea.value = reader.result;
+        updateCount(textarea, countSpan);
+      };
+      reader.readAsText(f);
+      fileInput.value = '';
+    });
+  }
+
+  // ---------- wiring ----------
+  inputA.addEventListener('input', () => updateCount(inputA, countA));
+  inputB.addEventListener('input', () => updateCount(inputB, countB));
+  readFile(fileA, inputA, countA);
+  readFile(fileB, inputB, countB);
+
+  compareBtn.addEventListener('click', runCompare);
+  [inputA, inputB].forEach(ta => ta.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runCompare();
+  }));
+
+  btnUnified.addEventListener('click', () => setView('unified'));
+  btnSplit.addEventListener('click', () => setView('split'));
+  ignoreWs.addEventListener('change', () => { if (lastRows) runCompare(); });
+
+  clearBtn.addEventListener('click', () => {
+    inputA.value = ''; inputB.value = '';
+    updateCount(inputA, countA); updateCount(inputB, countB);
+    lastRows = null;
+    controls.classList.remove('show');
+    notice.innerHTML = '';
+    segEq.style.width='100%'; segAdd.style.width='0%'; segDel.style.width='0%';
+    statsText.textContent = 'Belum ada perbandingan.';
+    renderRows(null, currentView);
+  });
+
+  copyBtn.addEventListener('click', () => {
+    if (!lastRows) return;
+    let out = '';
+    lastRows.forEach(r => {
+      if (r.type === 'equal') out += '  ' + r.leftText + '\n';
+      else if (r.type === 'delete') out += '- ' + r.leftText + '\n';
+      else if (r.type === 'insert') out += '+ ' + r.rightText + '\n';
+      else {
+        out += '- ' + r.leftTokens.map(t=>t.t).join('') + '\n';
+        out += '+ ' + r.rightTokens.map(t=>t.t).join('') + '\n';
+      }
+    });
+    navigator.clipboard.writeText(out).then(() => {
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Disalin!';
+      setTimeout(() => { copyBtn.textContent = orig; }, 1500);
+    });
+  });
+
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
